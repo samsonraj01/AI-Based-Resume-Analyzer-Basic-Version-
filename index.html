@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Analyzer - Basic Version</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .input-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .textarea-container {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .textarea-container h3 {
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .job-description {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .job-description h3 {
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .analyze-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin-bottom: 30px;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .results-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 30px;
+        }
+
+        .results-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .score-card {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .score-item {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .score-item h4 {
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .score-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .analysis-details {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .analysis-details h4 {
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .skills-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .skill-tag {
+            background: #e8f0fe;
+            color: #667eea;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .skill-tag.matched {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .skill-tag.missing {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .suggestions {
+            list-style: none;
+            padding: 0;
+        }
+
+        .suggestions li {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .suggestions li:last-child {
+            border-bottom: none;
+        }
+
+        .icon {
+            font-size: 1.2em;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            border-top: 1px solid #eee;
+        }
+
+        @media (max-width: 768px) {
+            .input-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Resume Analyzer</h1>
+            <p>Upload your resume and job description to get AI-powered insights</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <div class="textarea-container">
+                    <h3>
+                        <span>📄</span>
+                        Paste Your Resume
+                    </h3>
+                    <textarea id="resumeInput" placeholder="Paste your resume content here... (e.g., John Doe, Software Engineer with 5 years experience in Python, JavaScript, React, Node.js. Skilled in AWS, Docker, and Agile methodologies.)">John Doe
+Software Engineer
+Email: john@example.com | Phone: (123) 456-7890
+
+SUMMARY
+Experienced Software Engineer with 5 years of experience in full-stack development. Proficient in Python, JavaScript, React, and Node.js. Strong background in cloud technologies and agile methodologies.
+
+WORK EXPERIENCE
+Senior Software Engineer | Tech Corp | 2021-Present
+- Developed scalable web applications using React and Node.js
+- Implemented CI/CD pipelines using AWS and Docker
+- Led team of 5 developers in agile environment
+
+Software Engineer | StartUp Inc | 2019-2021
+- Built RESTful APIs using Python and Django
+- Worked with PostgreSQL and MongoDB databases
+- Participated in code reviews and technical documentation
+
+EDUCATION
+Bachelor of Science in Computer Science
+University of Technology | 2015-2019
+
+SKILLS
+Python, JavaScript, React, Node.js, AWS, Docker, PostgreSQL, MongoDB, Git, Agile</textarea>
+                </div>
+
+                <div class="job-description">
+                    <h3>
+                        <span>💼</span>
+                        Job Description
+                    </h3>
+                    <textarea id="jobInput" placeholder="Paste the job description here... (e.g., Looking for a Senior Software Engineer with 5+ years experience in Python, JavaScript, React, Node.js, AWS, Docker, and Agile methodologies.)">Senior Software Engineer Position
+
+We are looking for a talented Senior Software Engineer to join our dynamic team!
+
+Requirements:
+- 5+ years of software development experience
+- Strong proficiency in Python and JavaScript
+- Experience with React and Node.js
+- Knowledge of cloud platforms (AWS preferred)
+- Experience with Docker and containerization
+- Familiarity with Agile/Scrum methodologies
+- Bachelor's degree in Computer Science or related field
+
+Nice to have:
+- Experience with TypeScript
+- Knowledge of GraphQL
+- CI/CD pipeline experience
+
+Join us in building innovative solutions!</textarea>
+                </div>
+            </div>
+
+            <button class="analyze-btn" onclick="analyzeResume()">
+                <span class="icon">🔍</span>
+                Analyze Resume
+            </button>
+
+            <div class="results-section" id="results" style="display: none;">
+                <h2>
+                    <span>📊</span>
+                    Analysis Results
+                </h2>
+
+                <div class="score-card">
+                    <div class="score-item">
+                        <h4>Match Score</h4>
+                        <div class="score-value" id="matchScore">0%</div>
+                    </div>
+                    <div class="score-item">
+                        <h4>Skills Match</h4>
+                        <div class="score-value" id="skillsMatch">0/0</div>
+                    </div>
+                    <div class="score-item">
+                        <h4>Experience Match</h4>
+                        <div class="score-value" id="experienceMatch">0%</div>
+                    </div>
+                </div>
+
+                <div class="analysis-details">
+                    <h4>
+                        <span>🎯</span>
+                        Skills Analysis
+                    </h4>
+                    <div id="matchedSkills" class="skills-list"></div>
+                    <h4 style="margin-top: 20px;">
+                        <span>⚠️</span>
+                        Missing Skills
+                    </h4>
+                    <div id="missingSkills" class="skills-list"></div>
+                </div>
+
+                <div class="analysis-details">
+                    <h4>
+                        <span>💡</span>
+                        Suggestions for Improvement
+                    </h4>
+                    <ul class="suggestions" id="suggestions"></ul>
+                </div>
+
+                <div class="analysis-details">
+                    <h4>
+                        <span>📝</span>
+                        Resume Summary
+                    </h4>
+                    <p id="resumeSummary"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Made with ❤️ for GitHub | AI Resume Analyzer - Basic Version</p>
+        </div>
+    </div>
+
+    <script>
+        function analyzeResume() {
+            const resumeText = document.getElementById('resumeInput').value.toLowerCase();
+            const jobText = document.getElementById('jobInput').value.toLowerCase();
+            
+            // Common tech skills to look for
+            const commonSkills = [
+                'python', 'javascript', 'java', 'c++', 'c#', 'ruby', 'php', 'swift',
+                'react', 'angular', 'vue', 'node.js', 'django', 'flask', 'spring',
+                'aws', 'azure', 'gcp', 'docker', 'kubernetes', 'jenkins',
+                'sql', 'mysql', 'postgresql', 'mongodb', 'redis',
+                'git', 'github', 'gitlab', 'jira',
+                'agile', 'scrum', 'kanban', 'ci/cd', 'devops',
+                'html', 'css', 'typescript', 'graphql', 'rest api',
+                'machine learning', 'ai', 'data science', 'tensorflow', 'pytorch'
+            ];
+
+            // Extract skills from job description
+            const jobSkills = commonSkills.filter(skill => jobText.includes(skill));
+            
+            // Extract skills from resume
+            const resumeSkills = commonSkills.filter(skill => resumeText.includes(skill));
+
+            // Find matched and missing skills
+            const matchedSkills = jobSkills.filter(skill => resumeSkills.includes(skill));
+            const missingSkills = jobSkills.filter(skill => !resumeSkills.includes(skill));
+
+            // Calculate match score
+            const matchPercentage = jobSkills.length > 0 
+                ? Math.round((matchedSkills.length / jobSkills.length) * 100) 
+                : 0;
+
+            // Calculate experience match (simplified)
+            const experienceMatch = calculateExperienceMatch(resumeText, jobText);
+
+            // Generate suggestions
+            const suggestions = generateSuggestions(matchedSkills, missingSkills, resumeText, jobText);
+
+            // Generate resume summary
+            const summary = generateSummary(resumeText);
+
+            // Update UI
+            document.getElementById('matchScore').textContent = matchPercentage + '%';
+            document.getElementById('skillsMatch').textContent = `${matchedSkills.length}/${jobSkills.length}`;
+            document.getElementById('experienceMatch').textContent = experienceMatch + '%';
+
+            // Display matched skills
+            const matchedContainer = document.getElementById('matchedSkills');
+            matchedContainer.innerHTML = matchedSkills.length > 0 
+                ? matchedSkills.map(skill => `<span class="skill-tag matched">✅ ${skill}</span>`).join('')
+                : '<p>No matching skills found</p>';
+
+            // Display missing skills
+            const missingContainer = document.getElementById('missingSkills');
+            missingContainer.innerHTML = missingSkills.length > 0 
+                ? missingSkills.map(skill => `<span class="skill-tag missing">❌ ${skill}</span>`).join('')
+                : '<p>Great! You have all the required skills!</p>';
+
+            // Display suggestions
+            const suggestionsList = document.getElementById('suggestions');
+            suggestionsList.innerHTML = suggestions.map(suggestion => 
+                `<li><span class="icon">💡</span> ${suggestion}</li>`
+            ).join('');
+
+            // Display summary
+            document.getElementById('resumeSummary').textContent = summary;
+
+            // Show results section
+            document.getElementById('results').style.display = 'block';
+
+            // Scroll to results
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function calculateExperienceMatch(resumeText, jobText) {
+            // Extract years of experience from resume
+            const experienceRegex = /(\d+)\+?\s*years?/g;
+            const resumeYears = [];
+            let match;
+            
+            while ((match = experienceRegex.exec(resumeText)) !== null) {
+                resumeYears.push(parseInt(match[1]));
+            }
+            
+            const resumeExperience = resumeYears.length > 0 ? Math.max(...resumeYears) : 0;
+            
+            // Extract required years from job description
+            const jobYears = [];
+            while ((match = experienceRegex.exec(jobText)) !== null) {
+                jobYears.push(parseInt(match[1]));
+            }
+            
+            const requiredExperience = jobYears.length > 0 ? Math.max(...jobYears) : 3; // Default to 3 years if not specified
+            
+            // Calculate match percentage
+            if (resumeExperience >= requiredExperience) {
+                return 100;
+            } else if (resumeExperience > 0) {
+                return Math.round((resumeExperience / requiredExperience) * 100);
+            } else {
+                return 50; // Default if no experience mentioned
+            }
+        }
+
+        function generateSuggestions(matchedSkills, missingSkills, resumeText, jobText) {
+            const suggestions = [];
+
+            // Skill-based suggestions
+            if (missingSkills.length > 0) {
+                suggestions.push(`Add these missing skills to your resume: ${missingSkills.slice(0, 5).join(', ')}${missingSkills.length > 5 ? '...' : ''}`);
+            }
+
+            // Experience suggestions
+            if (!resumeText.includes('years') && jobText.includes('years')) {
+                suggestions.push('Add your years of experience to better match the job requirements');
+            }
+
+            // Education suggestions
+            if (jobText.includes('bachelor') || jobText.includes('degree')) {
+                if (!resumeText.includes('bachelor') && !resumeText.includes('degree')) {
+                    suggestions.push('Consider highlighting your education and degree information');
+                }
+            }
+
+            // Achievement suggestions
+            if (!resumeText.includes('achieved') && !resumeText.includes('improved') && !resumeText.includes('increased')) {
+                suggestions.push('Add quantifiable achievements to make your resume stand out (e.g., "Increased performance by 20%")');
+            }
+
+            // Default suggestions if none generated
+            if (suggestions.length === 0) {
+                suggestions.push('Your resume looks good! Consider adding more specific technical terms');
+                suggestions.push('Add a professional summary at the top of your resume');
+                suggestions.push('Include links to your GitHub or portfolio if available');
+            }
+
+            return suggestions;
+        }
+
+        function generateSummary(resumeText) {
+            // Extract key information for summary
+            const words = resumeText.split(' ');
+            const wordCount = words.length;
+            
+            let summary = `Your resume contains ${wordCount} words. `;
+            
+            if (wordCount < 200) {
+                summary += 'Consider adding more detail to your experience section. ';
+            } else if (wordCount > 800) {
+                summary += 'Your resume is quite detailed - consider keeping it concise. ';
+            } else {
+                summary += 'Your resume has a good length. ';
+            }
+
+            // Check for contact information
+            if (resumeText.includes('@') && resumeText.includes('phone')) {
+                summary += 'Contact information is present. ';
+            } else {
+                summary += 'Make sure to include your email and phone number. ';
+            }
+
+            return summary;
+        }
+
+        // Add sample data button functionality (optional)
+        function loadSampleData() {
+            document.getElementById('resumeInput').value = `John Doe
+Software Engineer
+Email: john@example.com | Phone: (123) 456-7890
+
+SUMMARY
+Experienced Software Engineer with 5 years of experience in full-stack development. Proficient in Python, JavaScript, React, and Node.js. Strong background in cloud technologies and agile methodologies.
+
+WORK EXPERIENCE
+Senior Software Engineer | Tech Corp | 2021-Present
+- Developed scalable web applications using React and Node.js
+- Implemented CI/CD pipelines using AWS and Docker
+- Led team of 5 developers in agile environment
+
+EDUCATION
+Bachelor of Science in Computer Science
+University of Technology | 2015-2019
+
+SKILLS
+Python, JavaScript, React, Node.js, AWS, Docker, PostgreSQL, MongoDB, Git, Agile`;
+
+            document.getElementById('jobInput').value = `Senior Software Engineer Position
+
+We are looking for a talented Senior Software Engineer to join our dynamic team!
+
+Requirements:
+- 5+ years of software development experience
+- Strong proficiency in Python and JavaScript
+- Experience with React and Node.js
+- Knowledge of cloud platforms (AWS preferred)
+- Experience with Docker and containerization
+- Familiarity with Agile/Scrum methodologies
+- Bachelor's degree in Computer Science or related field
+
+Nice to have:
+- Experience with TypeScript
+- Knowledge of GraphQL
+- CI/CD pipeline experience`;
+        }
+
+        // Auto-load sample data on page load
+        window.onload = loadSampleData;
+    </script>
+</body>
+</html>
